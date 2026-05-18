@@ -30,9 +30,34 @@ function App() {
 
   // Validation & Helpers
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [passwordStrength, setPasswordStrength] = useState<number>(0);
-  const [strengthText, setStrengthText] = useState<'Weak' | 'Medium' | 'Strong' | ''>('');
   
+  // Derived password strength calculations (re-calculated on every render, avoiding useEffect side-effects)
+  const getPasswordStrengthInfo = () => {
+    if (!password) {
+      return { score: 0, text: '' as 'Weak' | 'Medium' | 'Strong' | '' };
+    }
+
+    let score = 0;
+    
+    // Length check
+    if (password.length >= 6) score += 1;
+    // Number or Special Char check
+    if (/[0-9]/.test(password) || /[^A-Za-z0-9]/.test(password)) score += 1;
+    // Strong checking: uppercase, number, symbol and length >= 8
+    if (password.length >= 8 && /[A-Z]/.test(password) && /[0-9]/.test(password) && /[^A-Za-z0-9]/.test(password)) {
+      score += 1;
+    }
+
+    let text: 'Weak' | 'Medium' | 'Strong' | '' = '';
+    if (score === 1) text = 'Weak';
+    else if (score === 2) text = 'Medium';
+    else if (score === 3) text = 'Strong';
+
+    return { score, text };
+  };
+
+  const { score: passwordStrength, text: strengthText } = getPasswordStrengthInfo();
+
   // Simulated Toast Notifications
   const [toasts, setToasts] = useState<Toast[]>([]);
 
@@ -48,31 +73,6 @@ function App() {
   useEffect(() => {
     localStorage.setItem('theme', theme);
   }, [theme]);
-
-  // Handle password strength scoring as the user types
-  useEffect(() => {
-    if (!password) {
-      setPasswordStrength(0);
-      setStrengthText('');
-      return;
-    }
-
-    let score = 0;
-    
-    // Length check
-    if (password.length >= 6) score += 1;
-    // Number or Special Char check
-    if (/[0-9]/.test(password) || /[^A-Za-z0-9]/.test(password)) score += 1;
-    // Strong checking: uppercase, number, symbol and length >= 8
-    if (password.length >= 8 && /[A-Z]/.test(password) && /[0-9]/.test(password) && /[^A-Za-z0-9]/.test(password)) {
-      score += 1;
-    }
-
-    setPasswordStrength(score);
-    if (score === 1) setStrengthText('Weak');
-    else if (score === 2) setStrengthText('Medium');
-    else if (score === 3) setStrengthText('Strong');
-  }, [password]);
 
   // Helper to add toast notifications
   const showToast = (message: string, type: 'success' | 'danger' | 'info' = 'success') => {
